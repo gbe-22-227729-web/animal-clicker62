@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <title>변신 동물 클릭커 게임</title>
+    <style>
+        body {
+            font-family: 'Arial', sans-serif;
+            text-align: center;
+            background-color: #fce4ec; /* 부드러운 분홍색 배경 */
+            padding: 20px;
+            color: #333;
+        }
+        #game-container {
+            max-width: 500px;
+            margin: 0 auto;
+            background-color: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 8px 16px rgba(0, 0, 0, 0.2);
+            border: 2px solid #e91e63; /* 테두리 강조 */
+        }
+        #score-display {
+            font-size: 2.8em;
+            margin-bottom: 20px;
+            color: #d81b60; /* 강조 색상 */
+            font-weight: bold;
+        }
+        #animal-image {
+            width: 200px;
+            height: 200px;
+            object-fit: contain; /* 이미지 비율 유지 */
+            cursor: pointer;
+            margin-bottom: 20px;
+            transition: transform 0.1s ease-out; /* 클릭 시 애니메이션 */
+            border: 5px solid #ffccbc; /* 이미지 테두리 */
+            border-radius: 10px;
+            background-color: #fff;
+        }
+        #animal-image:active {
+            transform: scale(0.95); /* 클릭 시 살짝 줄어듦 */
+        }
+        button {
+            padding: 12px 25px;
+            font-size: 1.1em;
+            cursor: pointer;
+            border: none;
+            border-radius: 8px;
+            transition: background-color 0.3s, transform 0.2s;
+            margin: 8px;
+            font-weight: bold;
+        }
+        button:hover {
+            transform: translateY(-2px);
+        }
+        .upgrade-button {
+            background-color: #4CAF50; /* 초록색 */
+            color: white;
+            width: 100%;
+            margin-top: 15px;
+        }
+        .upgrade-button:hover {
+            background-color: #388e3c;
+        }
+        hr {
+            border: 0;
+            height: 1px;
+            background-image: linear-gradient(to right, rgba(0, 0, 0, 0), #e91e63, rgba(0, 0, 0, 0));
+            margin: 30px 0;
+        }
+        h2 {
+            color: #d81b60;
+            margin-bottom: 20px;
+        }
+        .current-animal-name {
+            font-size: 1.5em;
+            color: #e91e63;
+            margin-bottom: 15px;
+            font-weight: bold;
+        }
+        .info-text {
+            font-size: 0.9em;
+            color: #888;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="game-container">
+        <h1>🐾 변신 동물 클릭커 게임 🐾</h1>
+        <div id="score-display">점수: <span id="coin-count">0</span></div>
+
+        <div class="current-animal-name" id="current-animal-name">돼지</div>
+        <img id="animal-image" src="https://via.placeholder.com/200/ffc0cb/000000?text=Pig" alt="Animal Image">
+        
+        <div class="info-text">현재 클릭 파워: <span id="cp-power-display">1</span> | 초당 생산량: <span id="ac-rate-display">0</span></div>
+        <hr>
+        <h2>업그레이드</h2>
+
+        <button class="upgrade-button" id="click-power-btn">
+            클릭 파워 업그레이드 (<span id="cp-cost-display">10</span>)
+            <br>
+            <small>클릭당 점수 +1</small>
+        </button>
+
+        <button class="upgrade-button" id="auto-clicker-btn">
+            자동 클릭 시스템 (<span id="ac-cost-display">100</span>)
+            <br>
+            <small>초당 점수 +1 증가</small>
+        </button>
+    </div>
+
+    <script>
+        // --- 1. 변수 설정 ---
+        let coin = 0;              // 현재 점수
+        let clickPower = 1;        // 클릭 한 번당 얻는 점수
+        let autoClickRate = 0;     // 초당 자동 생산 점수
+
+        let cpCost = 10;           // 클릭 파워 업그레이드 가격
+        let acCost = 100;          // 자동 클릭 업그레이드 가격
+
+        // DOM 요소들
+        const coinCountDisplay = document.getElementById('coin-count');
+        const scoreDisplay = document.getElementById('score-display');
+        const animalImage = document.getElementById('animal-image');
+        const animalNameDisplay = document.getElementById('current-animal-name');
+        const cpCostDisplay = document.getElementById('cp-cost-display');
+        const acCostDisplay = document.getElementById('ac-cost-display');
+        const cpPowerDisplay = document.getElementById('cp-power-display');
+        const acRateDisplay = document.getElementById('ac-rate-display');
+        const clickPowerButton = document.getElementById('click-power-btn');
+        const autoClickerButton = document.getElementById('auto-clicker-btn');
+
+        // 동물 이미지와 이름 배열 (10000점 단위)
+        const animals = [
+            { name: "돼지", image: "https://via.placeholder.com/200/ffc0cb/000000?text=Pig" },      // 0 ~ 9999
+            { name: "닭", image: "https://via.placeholder.com/200/fff000/000000?text=Chicken" },   // 10000 ~ 19999
+            { name: "소", image: "https://via.placeholder.com/200/a8e0ff/000000?text=Cow" },       // 20000 ~ 29999
+            { name: "양", image: "https://via.placeholder.com/200/e0c2ff/000000?text=Sheep" },     // 30000 ~ 39999
+            { name: "말", image: "https://via.placeholder.com/200/ffaa73/000000?text=Horse" },     // 40000 ~ 49999
+            { name: "용", image: "https://via.placeholder.com/200/ff4d4d/000000?text=Dragon" }     // 50000 ~ 
+        ];
+
+
+        // --- 2. 함수 정의 ---
+
+        // A. 화면 업데이트
+        function updateDisplay() {
+            coinCountDisplay.textContent = Math.floor(coin).toLocaleString();
+            cpCostDisplay.textContent = cpCost.toLocaleString();
+            acCostDisplay.textContent = acCost.toLocaleString();
+            cpPowerDisplay.textContent = clickPower;
+            acRateDisplay.textContent = autoClickRate;
+            
+            // 버튼 활성화/비활성화
+            clickPowerButton.disabled = coin < cpCost;
+            autoClickerButton.disabled = coin < acCost;
+        }
+
+        // B. 동물 변신 확인
+        function checkAnimalTransformation() {
+            const animalIndex = Math.floor(coin / 10000); // 10000점당 인덱스 증가
+            
+            if (animalIndex < animals.length) {
+                const currentAnimal = animals[animalIndex];
+                animalNameDisplay.textContent = currentAnimal.name;
+                animalImage.src = currentAnimal.image;
+            } else {
+                 // 50000점 이상 (용)일 때
+                const finalAnimal = animals[animals.length - 1];
+                animalNameDisplay.textContent = finalAnimal.name;
+                animalImage.src = finalAnimal.image;
+            }
+        }
+
+        // C. 이미지 클릭 (점수 획득)
+        function clickCoin() {
+            coin += clickPower;
+            checkAnimalTransformation();
+            updateDisplay();
+        }
+
+        // D. 클릭 파워 업그레이드
+        function buyClickPower() {
+            if (coin >= cpCost) {
+                coin -= cpCost;
+                clickPower += 1;
+                cpCost = Math.round(cpCost * 1.5); // 가격 1.5배 상승
+                updateDisplay();
+            }
+        }
+
+        // E. 자동 클릭 시스템 구매
+        function buyAutoClicker() {
+            if (coin >= acCost) {
+                coin -= acCost;
+                autoClickRate += 1;
+                acCost = Math.round(acCost * 1.6); // 가격 1.6배 상승
+                updateDisplay();
+            }
+        }
+        
+        // F. 자동 클릭 타이머
+        setInterval(() => {
+            coin += autoClickRate; // 초당 자동 생산량 추가
+            checkAnimalTransformation();
+            updateDisplay();
+        }, 1000); // 1초마다 실행
+
+
+        // --- 3. 초기 설정 및 이벤트 리스너 ---
+        
+        // 초기 화면 업데이트
+        updateDisplay();
+        
+        // HTML의 onclick 속성을 제거하고 JavaScript로 이벤트 리스너 연결
+        animalImage.addEventListener('click', clickCoin);
+        clickPowerButton.addEventListener('click', buyClickPower);
+        autoClickerButton.addEventListener('click', buyAutoClicker);
+
+    </script>
+</body>
+</html>
